@@ -84,10 +84,13 @@ function play(step0: number, seed: number, drive: (g: Game) => void, carSpeed = 
     drive(game);
     if (game.phase === 'riddle' && game.index === 0) thinking += 1 / 60;
     for (const e of step(game, rng, 1 / 60)) if (e === 'bump') bumps++;
-    expect(game.score).toBeGreaterThanOrEqual(last); // points only ever go up
+    // Plain checks: expect() on every frame made these tests many times slower.
+    if (game.score < last) throw new Error('points went down');
     last = game.score;
     // Nothing on the road ahead while a riddle is on.
-    if (game.phase === 'riddle') expect([...game.obstacles.filter((o) => !o.hit), ...game.coins].every((o) => o.d < 0)).toBe(true);
+    if (game.phase === 'riddle' && (game.obstacles.some((o) => !o.hit && o.d >= 0) || game.coins.some((c) => c.d >= 0))) {
+      throw new Error('something is on the road during a riddle');
+    }
     if ((seconds += 1 / 60) > 600) throw new Error('round never ends');
   }
   return { game, bumps, seconds, thinking };
