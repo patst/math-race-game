@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boltsOf, CARS } from '../content/cars';
-import { AGES, LADDER, START_STEP } from '../content/packs';
+import { type Age, AGES, LADDER, START_STEP } from '../content/packs';
 import { adapt } from './adapt';
 import { buyCar, createProfile, parseProfiles, serializeProfiles } from './save';
 import { createGame, step, steer, stars, type Game } from './game';
@@ -14,9 +14,9 @@ const STEPS = LADDER.map((_, i) => i);
 const LIMIT = [10, 10, 10, 20, 20, 20];
 
 /** Ten riddles of one step, as if the difficulty never changed. */
-function createRound(rng: Rng, step: number): Riddle[] {
+function createRound(rng: Rng, step: number, age: Age = 8): Riddle[] {
   const round: Riddle[] = [];
-  for (let i = 0; i < RIDDLES_PER_ROUND; i++) round.push(nextRiddle(rng, step, i, new Set(round.map((r) => r.text))));
+  for (let i = 0; i < RIDDLES_PER_ROUND; i++) round.push(nextRiddle(rng, age, step, i, new Set(round.map((r) => r.text))));
   return round;
 }
 
@@ -54,9 +54,28 @@ describe.each(STEPS)('riddles on step %i', (step) => {
   });
 });
 
-function play(step0: number, seed: number, drive: (g: Game) => void, carSpeed = 1) {
+describe('minus', () => {
+  const hasMinus = (age: Age, step: number) =>
+    seeds.some((seed) => createRound(createRng(seed), step, age).some((r) => r.text.includes('−') || r.say.question.includes('minus')));
+  it('never comes at age 5, on any step, and still gives 10 different riddles', () => {
+    for (const step of STEPS) {
+      expect(hasMinus(5, step)).toBe(false);
+      for (const seed of seeds) expect(new Set(createRound(createRng(seed), step, 5).map((r) => r.text)).size).toBe(RIDDLES_PER_ROUND);
+    }
+  });
+  it('comes from step 2 at the other ages', () => {
+    for (const age of [6, 7, 8] as const) expect(STEPS.map((step) => hasMinus(age, step))).toEqual([false, true, true, true, true, true]);
+  });
+  it('stays away while a 5-year-old climbs during rounds', () => {
+    for (const s0 of STEPS) for (const seed of seeds.slice(0, 20)) {
+      expect(play(s0, seed, perfect, 1, 5).game.riddles.filter((r) => r.text.includes('−'))).toEqual([]);
+    }
+  });
+});
+
+function play(step0: number, seed: number, drive: (g: Game) => void, carSpeed = 1, age: Age = 8) {
   const rng = createRng(seed);
-  const game = createGame(rng, { step: step0, streak: 0 }, carSpeed);
+  const game = createGame(rng, age, { step: step0, streak: 0 }, carSpeed);
   let bumps = 0;
   let seconds = 0;
   let last = 0;

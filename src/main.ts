@@ -43,7 +43,7 @@ let game: Game = emptyRoad();
 
 /** Behind the menus. */
 function emptyRoad(): Game {
-  const g = createGame(rng, { step: 0, streak: 0 });
+  const g = createGame(rng, 5, { step: 0, streak: 0 });
   g.obstacles = [];
   g.coins = [];
   return g;
@@ -63,7 +63,7 @@ function clearRoad(): void {
 
 function start(): void {
   unlockSound();
-  game = createGame(rng, { step: player.step, streak: player.streak }, carById(player.car).speed);
+  game = createGame(rng, player.age, { step: player.step, streak: player.streak }, carById(player.car).speed);
   preloadCurrent();
   clearRoad();
   updateHud();

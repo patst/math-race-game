@@ -1,4 +1,4 @@
-import { LADDER } from '../content/packs';
+import { type Age, LADDER } from '../content/packs';
 import { adapt, type Difficulty } from './adapt';
 import { nextRiddle, type Riddle, RIDDLES_PER_ROUND } from './riddles';
 import type { Rng } from './rng';
@@ -15,6 +15,7 @@ export type Phase = 'drive' | 'riddle' | 'feedback' | 'done';
 export type GameEvent = 'riddle' | 'correct' | 'wrong' | 'bump' | 'coin' | 'next' | 'done';
 
 export interface Game {
+  age: Age;
   /** Changes during the round with every answer. */
   difficulty: Difficulty;
   /** Speed factor of the car. */
@@ -52,9 +53,9 @@ export const STUN_TIME = 1;
 /** Long enough to hear the solution. */
 export const FEEDBACK_TIME = { correct: 2.4, wrong: 3.2 };
 
-export function createGame(rng: Rng, difficulty: Difficulty, carSpeed = 1): Game {
+export function createGame(rng: Rng, age: Age, difficulty: Difficulty, carSpeed = 1): Game {
   const game: Game = {
-    difficulty, carSpeed, phase: 'drive', t: 0, lane: 1, score: 0, earned: 0, riddles: [], index: 0, results: [],
+    age, difficulty, carSpeed, phase: 'drive', t: 0, lane: 1, score: 0, earned: 0, riddles: [], index: 0, results: [],
     obstacles: [], coins: [], gate: null, dist: 0, speed: LADDER[difficulty.step]!.cruise * carSpeed, stun: 0,
   };
   startDrive(game, rng, 1);
@@ -68,7 +69,7 @@ export function steer(game: Game, lane: number): void {
 function startDrive(game: Game, rng: Rng, rows: number): void {
   game.phase = 'drive';
   game.t = 0;
-  game.riddles.push(nextRiddle(rng, game.difficulty.step, game.index, new Set(game.riddles.map((r) => r.text))));
+  game.riddles.push(nextRiddle(rng, game.age, game.difficulty.step, game.index, new Set(game.riddles.map((r) => r.text))));
   for (let i = 0; i < rows; i++) {
     const d = 1.2 + i * 0.65;
     // Often in the way of the car, so that steering is needed.

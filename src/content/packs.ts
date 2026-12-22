@@ -122,3 +122,11 @@ export const LADDER: readonly Step[] = [
 
 /** Index into LADDER. */
 export const START_STEP: Record<Age, number> = { 5: 0, 6: 1, 7: 2, 8: 3 };
+
+const MINUS: readonly QuestionLevel[] = [subtraction1, subtraction3, subtraction4, subtraction5];
+
+/** The questions of a step for one age. Five-year-olds never get minus, however far they climb. */
+export function questionsFor(step: number, age: Age): readonly QuestionLevel[] {
+  const { questions } = LADDER[step]!;
+  return age === 5 ? questions.filter((q) => !MINUS.includes(q)) : questions;
+}
