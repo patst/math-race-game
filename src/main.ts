@@ -1,10 +1,15 @@
 import '@fontsource/lilita-one';
 import './ui/styles.css';
-import { AGES, type Age, PACKS } from './content/packs';
-import { createGame, type Game, type GameEvent, stars, steer, step } from './core/game';
-import type { Riddle } from './core/riddles';
+import { boltsOf, type CarId, carById, CARS } from './content/cars';
+import { AGES, LADDER } from './content/packs';
+import { GARAGE_TEXT } from './content/spoken';
+import { ANSWER_COINS, createGame, type Game, type GameEvent, stars, steer, step } from './core/game';
+import { type Riddle, RIDDLES_PER_ROUND } from './core/riddles';
 import { createRng } from './core/rng';
+import { AVATARS, type AvatarId, buyCar, createProfile, parseProfiles, type Profile, serializeProfiles } from './core/save';
+import { BOLT, CHECK, COIN, face, LOCK, PLAY } from './ui/pictures';
 import { isMuted, sounds, toggleMute, unlockSound } from './ui/sound';
+import { spriteUrl } from './ui/sprites';
 import { RoadView } from './ui/view';
 import { preloadSpeech, speak, stopSpeech } from './ui/voice';
 
@@ -13,35 +18,68 @@ const app = $('app');
 const view = new RoadView($<HTMLCanvasElement>('road'), app);
 const rng = createRng((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0);
 
-type Screen = 'start' | 'play' | 'paused' | 'end';
-let screen: Screen = 'start';
-let game: Game = createGame(rng, 5);
-/** Empty road behind the start screen. */
-game.obstacles = [];
+const SCREENS = ['players', 'create', 'delete', 'garage', 'paused', 'end'] as const;
+type Screen = (typeof SCREENS)[number] | 'play';
+let screen: Screen = 'players';
+
+// Pull request previews live on the same address as the real game; the path keeps them apart.
+const SAVE_KEY = `math-race.save:${location.pathname.replace(/index\.html$/, '')}`;
+let players: Profile[] = [];
+try {
+  players = parseProfiles(localStorage.getItem(SAVE_KEY));
+} catch {
+  // Storage can be blocked; players are then only kept until the page is closed.
+}
+function save(): void {
+  try {
+    localStorage.setItem(SAVE_KEY, serializeProfiles(players));
+  } catch {
+    // See above.
+  }
+}
+
+let player: Profile = createProfile('fox', 5);
+let game: Game = emptyRoad();
+
+/** Behind the menus. */
+function emptyRoad(): Game {
+  const g = createGame(rng, { step: 0, streak: 0 });
+  g.obstacles = [];
+  g.coins = [];
+  return g;
+}
 
 function show(next: Screen): void {
   screen = next;
   if (next !== 'play') stopSpeech();
-  $('start').hidden = next !== 'start';
-  $('paused').hidden = next !== 'paused';
-  $('end').hidden = next !== 'end';
-  $('hud').hidden = $('pips').hidden = next === 'start' || next === 'end';
+  for (const id of SCREENS) $(id).hidden = id !== next;
+  $('hud').hidden = $('pips').hidden = next !== 'play' && next !== 'paused';
 }
 
-function start(age: Age): void {
-  unlockSound();
-  game = createGame(rng, age);
-  void preloadSpeech(game.riddles.flatMap((r) => [r.say.question, r.say.solved]));
+function clearRoad(): void {
   $('bar').classList.remove('show');
   $('flash').classList.remove('show');
+}
+
+function start(): void {
+  unlockSound();
+  game = createGame(rng, { step: player.step, streak: player.streak }, carById(player.car).speed);
+  preloadCurrent();
+  clearRoad();
   updateHud();
   show('play');
 }
 
+function preloadCurrent(): void {
+  const { say } = game.riddles[game.index]!;
+  void preloadSpeech([say.question, say.solved]);
+}
+
 function updateHud(): void {
   $('score').textContent = String(game.score);
+  $('purse').textContent = String(player.coins);
   $('pips').replaceChildren(
-    ...game.riddles.map((_, i) => {
+    ...Array.from({ length: RIDDLES_PER_ROUND }, (_, i) => {
       const li = document.createElement('li');
       const result = game.results[i];
       li.className = result === undefined ? (i === game.results.length ? 'now' : '') : result ? 'ok' : 'no';
@@ -70,17 +108,35 @@ function sayQuestion(): void {
   if (game.phase === 'riddle') speak(game.riddles[game.index]!.say.question);
 }
 
-function showStars(): void {
-  const n = stars(game.score, game.riddles.length);
+function showResult(): void {
+  const n = stars(game.score, RIDDLES_PER_ROUND);
   $('stars').setAttribute('aria-label', `${n} von 3 Sternen`);
   $('stars').innerHTML = [1, 2, 3]
     .map((i) => `<svg viewBox="0 0 100 96" class="${i <= n ? 'on' : ''}"><path d="M50 6 63 35 95 38 71 59 78 90 50 74 22 90 29 59 5 38 37 35Z"/></svg>`)
     .join('');
-  $('result').textContent = `${game.score} von ${game.riddles.length} Punkten`;
+  $('result').textContent = `${game.score} von ${RIDDLES_PER_ROUND} Punkten`;
+  $('earned').innerHTML = `+${game.earned} ${COIN}`;
+  const goal = nextCar();
+  $('goal').innerHTML = goal ? meter(goal.id) : '';
+  $('to-garage').innerHTML = `<img alt="" src="${spriteUrl(player.car)}" />`;
+  $('to-garage').classList.toggle('can', !!goal && player.coins >= goal.price);
+}
+
+/** Saved at once, so nothing is lost when the tablet is put away in the middle of a round. */
+function earn(coins: number): void {
+  player.coins += coins;
+  save();
+  $('purse').textContent = String(player.coins);
+  const pill = $('purse').parentElement!;
+  pill.classList.remove('bump');
+  void pill.offsetWidth; // restarts the animation
+  pill.classList.add('bump');
 }
 
 function handle(event: GameEvent): void {
   sounds[event]();
+  if (event === 'coin') earn(1);
+  if (event === 'next') preloadCurrent();
   const riddle = game.riddles[game.index];
   if (event === 'riddle') {
     showRiddle(riddle!);
@@ -90,14 +146,17 @@ function handle(event: GameEvent): void {
     // Both times the solved riddle is shown; only the right answer gets the "+1".
     $('riddle').textContent = riddle!.text.replace('?', String(riddle!.answer));
     if (event === 'correct') {
-      $('flash').textContent = '+1';
+      earn(ANSWER_COINS);
       $('flash').classList.add('show');
     }
     speak(riddle!.say.solved, 0.45);
+    player.step = game.difficulty.step;
+    player.streak = game.difficulty.streak;
+    save();
     updateHud();
   }
   if (event === 'done') {
-    showStars();
+    showResult();
     show('end');
   }
 }
@@ -112,14 +171,14 @@ function frame(now: number): void {
     const time = game.t;
     step(game, rng, dt).forEach(handle);
     // Once more for the youngest, who may have been busy steering.
-    const { repeat } = PACKS[game.age];
+    const { repeat } = LADDER[game.difficulty.step]!;
     if (repeat && before === 'riddle' && game.phase === 'riddle' && time < repeat && game.t >= repeat) sayQuestion();
     if (before === 'feedback' && game.phase !== 'feedback') {
       $('bar').classList.remove('show');
       $('flash').classList.remove('show');
     }
-  } else if (screen === 'start') game.dist += dt * 0.25;
-  view.draw(game, dt);
+  } else if (screen !== 'paused') game.dist += dt * 0.25;
+  view.draw(game, player.car, dt);
   requestAnimationFrame(frame);
 }
 
@@ -178,27 +237,175 @@ $('sound').onclick = () => {
   toggleMute();
   $('sound').textContent = isMuted() ? 'Ton einschalten' : 'Ton ausschalten';
 };
-const toStart = () => {
-  $('bar').classList.remove('show');
-  $('flash').classList.remove('show');
-  game = createGame(rng, game.age);
-  game.obstacles = [];
-  show('start');
+const toGarage = () => {
+  clearRoad();
+  game = emptyRoad();
+  openGarage();
 };
-$('quit').onclick = toStart;
-$('change').onclick = toStart;
-$('again').onclick = () => start(game.age);
+$('quit').onclick = toGarage;
+$('to-garage').onclick = toGarage;
+$('again').onclick = start;
 
-for (const age of AGES) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = String(age);
-  button.setAttribute('aria-label', `${age} Jahre`);
-  button.onclick = () => start(age);
-  $('ages').append(button);
+// ── Players ──
+let removing = false;
+
+function button(html: string, label: string, onclick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = html;
+  b.setAttribute('aria-label', label);
+  b.onclick = onclick;
+  return b;
 }
+
+function openPlayers(): void {
+  if (players.length === 0) return openCreate();
+  const cards = players.map((p) =>
+    button(
+      `${face(p.avatar)}<span class="money">${p.coins} ${COIN}</span>${removing ? '<span class="x">✕</span>' : ''}`,
+      `${ANIMAL[p.avatar]}, ${p.coins} Münzen${removing ? ', löschen' : ''}`,
+      () => {
+        player = p;
+        if (!removing) {
+          unlockSound();
+          return openGarage(true);
+        }
+        $('delete-face').innerHTML = face(p.avatar);
+        show('delete');
+      },
+    ),
+  );
+  if (!removing && players.length < AVATARS.length) {
+    const add = button('+', 'Neuer Spieler', openCreate);
+    add.className = 'add';
+    cards.push(add);
+  }
+  $('player-list').replaceChildren(...cards);
+  $('remove').textContent = removing ? 'Fertig' : 'Spieler löschen';
+  show('players');
+}
+$('remove').onclick = () => {
+  removing = !removing;
+  openPlayers();
+};
+$('delete-no').onclick = () => {
+  removing = false;
+  openPlayers();
+};
+$('delete-yes').onclick = () => {
+  players = players.filter((p) => p !== player);
+  removing = false;
+  save();
+  openPlayers();
+};
+
+const ANIMAL: Record<AvatarId, string> = { fox: 'Fuchs', cat: 'Katze', bear: 'Bär', frog: 'Frosch', bunny: 'Hase', penguin: 'Pinguin' };
+let picked: AvatarId = 'fox';
+
+function openCreate(): void {
+  const free = AVATARS.filter((a) => !players.some((p) => p.avatar === a));
+  picked = free[0]!;
+  const faces = free.map((a) =>
+    button(face(a), ANIMAL[a], () => {
+      picked = a;
+      mark();
+    }),
+  );
+  const mark = () => faces.forEach((b, i) => b.setAttribute('aria-pressed', String(free[i] === picked)));
+  mark();
+  $('avatars').replaceChildren(...faces);
+  $('create-back').hidden = players.length === 0;
+  show('create');
+}
+$('create-back').onclick = openPlayers;
+$('ages').replaceChildren(
+  ...AGES.map((age) =>
+    button(String(age), `${age} Jahre`, () => {
+      unlockSound();
+      player = createProfile(picked, age);
+      players.push(player);
+      save();
+      openGarage(true);
+    }),
+  ),
+);
+
+// ── Garage ──
+let shown: CarId = 'red';
+
+/** The cheapest car still to be had. */
+const nextCar = () => CARS.find((c) => !player.owned.includes(c.id));
+
+/** How far the coins go towards a car, readable without numbers. */
+function meter(id: CarId): string {
+  const { price } = carById(id);
+  const percent = Math.min(100, (player.coins / price) * 100);
+  return `<div class="meter">${COIN}<div class="track"><div class="fill" style="width:${percent}%"></div></div><img alt="" src="${spriteUrl(id)}" /></div>`;
+}
+
+function openGarage(speakIt = false): void {
+  shown = player.car;
+  $('garage-back').innerHTML = face(player.avatar);
+  drawGarage();
+  show('garage');
+  if (speakIt) speak(GARAGE_TEXT, 0.3);
+}
+
+function drawGarage(): void {
+  $('garage-purse').textContent = String(player.coins);
+  $('lanes').replaceChildren(
+    ...CARS.map((car) => {
+      const bolts = boltsOf(car.id);
+      const owned = player.owned.includes(car.id);
+      const can = !owned && player.coins >= car.price;
+      const lane = button(
+        `<span class="road"><span class="car">${bolts > 1 ? '<span class="flame"></span>' : ''}<img alt="" src="${spriteUrl(car.id)}" /></span>${owned ? '' : LOCK}</span>` +
+          `<span class="bolts">${CARS.map((_, i) => (i < bolts ? BOLT.replace('<svg', '<svg class="on"') : BOLT)).join('')}</span>` +
+          `<span class="tag${can ? ' can' : ''}">${owned ? CHECK : `${COIN}${car.price}`}</span>`,
+        `Auto ${bolts}, Tempo ${bolts} von ${CARS.length}, ${owned ? 'gehört dir' : `${car.price} Münzen`}`,
+        () => {
+          shown = car.id;
+          if (owned) {
+            player.car = car.id;
+            save();
+          }
+          sounds.steer();
+          mark();
+        },
+      );
+      lane.className = 'lane';
+      // Shown further apart than they really are, so the difference is easy to see.
+      lane.style.setProperty('--t', `${[2.4, 1.5, 0.95, 0.62, 0.4][bolts - 1]}s`);
+      lane.style.setProperty('--f', String(bolts));
+      return lane;
+    }),
+  );
+  mark();
+}
+
+function mark(): void {
+  [...$('lanes').children].forEach((lane, i) => lane.setAttribute('aria-pressed', String(CARS[i]!.id === shown)));
+  const go = $<HTMLButtonElement>('go');
+  const car = carById(shown);
+  const owned = player.owned.includes(shown);
+  go.disabled = !owned && player.coins < car.price;
+  go.innerHTML = owned ? PLAY : go.disabled ? meter(shown) : `${COIN} ${car.price}`;
+  go.setAttribute('aria-label', owned ? 'Los' : go.disabled ? `Noch ${car.price - player.coins} Münzen` : `Für ${car.price} Münzen kaufen`);
+}
+$('go').onclick = () => {
+  if (player.owned.includes(shown)) return start();
+  if (!buyCar(player, shown)) return;
+  save();
+  sounds.buy();
+  drawGarage();
+};
+$('garage-back').onclick = openPlayers;
+$('purse-icon').innerHTML = $('garage-coin').innerHTML = COIN;
+$('flash').innerHTML = `+1 <span>+${ANSWER_COINS} ${COIN}</span>`;
+void navigator.storage?.persist?.().catch(() => false);
+openPlayers();
 
 // Canvas text does not trigger font loading by itself.
 void document.fonts.load("40px 'Lilita One'", '0123456789');
-if (import.meta.env.DEV) Object.assign(window, { race: () => game });
+if (import.meta.env.DEV) Object.assign(window, { race: () => game, me: () => player });
 requestAnimationFrame(frame);

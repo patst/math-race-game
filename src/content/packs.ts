@@ -4,8 +4,8 @@ import type { Rng } from '../core/rng';
  * Question levels taken over from patst/3d-quiz-game (src/modules/challenges/math-*), where they
  * are mapped to the Lower Saxony curriculum. The names say which type and level they come from.
  *
- * That game has no time pressure, this one does. So each age gets questions from roughly one
- * school year below what the curriculum mapping would allow.
+ * That game has no time pressure, this one does. So each age starts with questions from roughly
+ * one school year below what the curriculum mapping would allow.
  */
 export type Age = 5 | 6 | 7 | 8;
 export const AGES: readonly Age[] = [5, 6, 7, 8];
@@ -76,14 +76,24 @@ export const subtraction4: QuestionLevel = (rng) => {
   const ones = rng.int(1, 9);
   return sub(10 + ones, rng.int(1, ones), 20, false);
 };
+/** Up to 20 with carrying (8 + 5). */
+export const addition5: QuestionLevel = (rng) => {
+  const a = rng.int(2, 9);
+  return add(a, rng.int(Math.max(1, 10 - a), 9), 20, false);
+};
+/** Up to 20 with borrowing (13 − 5). */
+export const subtraction5: QuestionLevel = (rng) => {
+  const ones = rng.int(1, 8);
+  return sub(10 + ones, rng.int(ones + 1, 9), 20, false);
+};
 /** Doubles up to 5 + 5. */
 export const double1: QuestionLevel = (rng) => {
   const n = rng.int(1, 5);
   return add(n, n, 10, false);
 };
 
-export interface AgePack {
-  levels: readonly QuestionLevel[];
+export interface Step {
+  questions: readonly QuestionLevel[];
   /** Seconds the riddle is on screen before the signs come into view. */
   lead: number;
   /** Seconds from the signs coming into view until the car reaches them. */
@@ -96,9 +106,19 @@ export interface AgePack {
   doubleRow: number;
 }
 
-export const PACKS: Record<Age, AgePack> = {
-  5: { levels: [addition1, neighbors1], lead: 3.5, travel: 6.5, repeat: 5.5, cruise: 0.36, doubleRow: 0 },
-  6: { levels: [addition2, addition1, subtraction1], lead: 3, travel: 6, repeat: 5, cruise: 0.4, doubleRow: 0 },
-  7: { levels: [addition3, subtraction3, double1], lead: 2.5, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
-  8: { levels: [addition4, subtraction4, addition3, subtraction3], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
-};
+/**
+ * From easy to hard. The game moves along these steps by how well a child does (core/adapt.ts);
+ * the age only decides where a new player starts.
+ */
+export const LADDER: readonly Step[] = [
+  { questions: [addition1, neighbors1], lead: 3.5, travel: 6.5, repeat: 5.5, cruise: 0.36, doubleRow: 0 },
+  { questions: [addition2, addition1, subtraction1], lead: 3, travel: 6, repeat: 5, cruise: 0.4, doubleRow: 0 },
+  { questions: [addition3, subtraction3, double1], lead: 2.5, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
+  { questions: [addition4, subtraction4, addition3, subtraction3], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
+  { questions: [addition4, addition5, subtraction4], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
+  // Carrying and borrowing need more thinking, so there is more time again.
+  { questions: [addition5, subtraction5], lead: 2.5, travel: 6, cruise: 0.5, doubleRow: 0.4 },
+];
+
+/** Index into LADDER. */
+export const START_STEP: Record<Age, number> = { 5: 0, 6: 1, 7: 2, 8: 3 };

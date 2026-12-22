@@ -1,4 +1,4 @@
-import { type Age, PACKS, type Question } from '../content/packs';
+import { LADDER, type Question } from '../content/packs';
 import type { Rng } from './rng';
 
 export const RIDDLES_PER_ROUND = 10;
@@ -29,17 +29,12 @@ function near(rng: Rng, count: number, room: number): number[] {
   return rng.shuffle(distances).slice(0, count);
 }
 
-/** One round: question types take turns, and no question comes twice. */
-export function createRound(rng: Rng, age: Age, count = RIDDLES_PER_ROUND): Riddle[] {
-  const { levels } = PACKS[age];
-  const seen = new Set<string>();
-  const round: Riddle[] = [];
-  for (let tries = 0; round.length < count && tries < 1000; tries++) {
+/** The next riddle. Question types take turns, and no question in `seen` comes again. */
+export function nextRiddle(rng: Rng, step: number, index: number, seen: ReadonlySet<string>): Riddle {
+  const { questions } = LADDER[step]!;
+  for (let tries = 0; ; tries++) {
     // Move on to the next type after a while, in case one has run out of new questions.
-    const q = levels[(round.length + Math.floor(tries / 50)) % levels.length]!(rng);
-    if (seen.has(q.text)) continue;
-    seen.add(q.text);
-    round.push(withChoices(rng, q));
+    const q = questions[(index + Math.floor(tries / 50)) % questions.length]!(rng);
+    if (!seen.has(q.text) || tries > 1000) return withChoices(rng, q);
   }
-  return round;
 }
