@@ -1,0 +1,22 @@
+{
+  "name": "math-race-game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Three-lane browser racing game with maths riddles for children aged 5 to 8.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "@fontsource/lilita-one": "^5.0.0" },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}
