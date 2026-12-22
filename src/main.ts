@@ -1,7 +1,7 @@
 import '@fontsource/lilita-one';
 import './ui/styles.css';
 import { boltsOf, type CarId, carById, CARS } from './content/cars';
-import { AGES, LADDER } from './content/packs';
+import { AGES } from './content/packs';
 import { GARAGE_TEXT } from './content/spoken';
 import { ANSWER_COINS, createGame, type Game, type GameEvent, stars, steer, step } from './core/game';
 import { type Riddle, RIDDLES_PER_ROUND } from './core/riddles';
@@ -168,11 +168,7 @@ function frame(now: number): void {
   last = now;
   if (screen === 'play') {
     const before = game.phase;
-    const time = game.t;
     step(game, rng, dt).forEach(handle);
-    // Once more for the youngest, who may have been busy steering.
-    const { repeat } = LADDER[game.difficulty.step]!;
-    if (repeat && before === 'riddle' && game.phase === 'riddle' && time < repeat && game.t >= repeat) sayQuestion();
     if (before === 'feedback' && game.phase !== 'feedback') {
       $('bar').classList.remove('show');
       $('flash').classList.remove('show');

@@ -100,8 +100,6 @@ export interface Step {
   travel: number;
   /** Driving speed between riddles, in screens (top edge to car) per second. */
   cruise: number;
-  /** Seconds after which the question is spoken a second time; not set = only once. */
-  repeat?: number;
   /** Chance that a row of obstacles blocks two lanes instead of one. */
   doubleRow: number;
 }
@@ -111,8 +109,8 @@ export interface Step {
  * the age only decides where a new player starts.
  */
 export const LADDER: readonly Step[] = [
-  { questions: [addition1, neighbors1], lead: 3.5, travel: 6.5, repeat: 5.5, cruise: 0.36, doubleRow: 0 },
-  { questions: [addition2, addition1, subtraction1], lead: 3, travel: 6, repeat: 5, cruise: 0.4, doubleRow: 0 },
+  { questions: [addition1, neighbors1], lead: 3.5, travel: 6.5, cruise: 0.36, doubleRow: 0 },
+  { questions: [addition2, addition1, subtraction1], lead: 3, travel: 6, cruise: 0.4, doubleRow: 0 },
   { questions: [addition3, subtraction3, double1], lead: 2.5, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
   { questions: [addition4, subtraction4, addition3, subtraction3], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
   { questions: [addition4, addition5, subtraction4], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
