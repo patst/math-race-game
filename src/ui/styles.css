@@ -54,6 +54,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #speak { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(var(--bar) / 2 - 29px); padding: 10px; pointer-events: auto; }
 #speak svg { stroke-width: 2.6; stroke-linejoin: round; fill: none; }
 #speak path:first-child { fill: var(--ink); }
+#bar.listen #speak { left: 50%; top: calc(var(--bar) / 2 - 3px - var(--bar) * 0.39); translate: -50% 0; width: calc(var(--bar) * 0.78); height: calc(var(--bar) * 0.78); border-radius: 50%; padding: calc(var(--bar) * 0.14); }
 #speak:active { translate: 0 3px; }
 #riddle { white-space: pre; line-height: 1; font-size: min(calc(var(--bar) * 0.56), 13.5vw); }
 #dots { display: flex; gap: min(6px, 1vw); }

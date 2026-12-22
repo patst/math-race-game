@@ -22,14 +22,22 @@ a row** one step easier. The step is saved per player. The age only decides wher
 
 | Step | Starts at age | Questions | Time per riddle |
 |---|---|---|---|
-| 1 | 5 | plus up to 5 with dots, next number up to 10 | 10 s |
+| 1 | | plus up to 5 with dots, next number up to 10 | 10 s |
 | 2 | 6 | plus up to 10 and minus up to 5, with dots | 9 s |
 | 3 | 7 | plus and minus up to 10, doubles | 8 s |
 | 4 | 8 | plus and minus up to 20 without carrying, and up to 10 | 7.5 s |
 | 5 | | as 4, and plus up to 20 with carrying (8 + 5) | 7.5 s |
 | 6 | | plus and minus up to 20 with carrying and borrowing (13 − 5) | 8.5 s |
 
-**Age 5 never gets minus**, on any step. Those players get the plus questions of the step instead.
+**Age 5 has steps of its own**: no minus, never above 10, always dots to count, always 10 s.
+
+| Step | Questions at age 5 |
+|---|---|
+| 1 | mostly: hear a number up to 10 and find it. Some plus up to 5 |
+| 2 | find the number, plus up to 5, next number |
+| 3 | plus up to 10, find the number, plus up to 5, next number |
+
+A number to find is only spoken, not shown, until it is answered. With the sound off it is shown.
 
 The question levels come from [3d-quiz-game](https://github.com/patst/3d-quiz-game), where they are
 mapped to the Lower Saxony curriculum. That game has no time pressure and this one does, so the

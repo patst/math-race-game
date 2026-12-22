@@ -89,7 +89,9 @@ function updateHud(): void {
 }
 
 function showRiddle(r: Riddle): void {
-  $('riddle').textContent = r.text;
+  // A number to listen for stays hidden; in its place the speaker button gets big.
+  $('riddle').textContent = r.listen ? '' : r.text;
+  $('bar').classList.toggle('listen', !!r.listen);
   const dots: HTMLElement[] = [];
   if (r.dots) {
     const { a, add = 0, take = 0 } = r.dots;
@@ -104,8 +106,18 @@ function showRiddle(r: Riddle): void {
   $('bar').classList.add('show');
 }
 
-function sayQuestion(): void {
-  if (game.phase === 'riddle') speak(game.riddles[game.index]!.say.question);
+/** Shows and says the current riddle. Without sound, a number to listen for is shown after all. */
+async function ask(delay = 0): Promise<void> {
+  if (game.phase !== 'riddle') return;
+  const riddle = game.riddles[game.index]!;
+  showRiddle(riddle);
+  const heard = await speak(riddle.say.question, delay);
+  if (!heard && riddle.listen && riddle === game.riddles[game.index]) reveal(riddle);
+}
+
+function reveal(r: Riddle): void {
+  $('bar').classList.remove('listen');
+  $('riddle').textContent = r.text.replace('?', String(r.answer));
 }
 
 function showResult(): void {
@@ -138,18 +150,15 @@ function handle(event: GameEvent): void {
   if (event === 'coin') earn(1);
   if (event === 'next') preloadCurrent();
   const riddle = game.riddles[game.index];
-  if (event === 'riddle') {
-    showRiddle(riddle!);
-    speak(riddle!.say.question, 0.4); // after the chime
-  }
+  if (event === 'riddle') void ask(0.4); // after the chime
   if (event === 'correct' || event === 'wrong') {
     // Both times the solved riddle is shown; only the right answer gets the "+1".
-    $('riddle').textContent = riddle!.text.replace('?', String(riddle!.answer));
+    reveal(riddle!);
     if (event === 'correct') {
       earn(ANSWER_COINS);
       $('flash').classList.add('show');
     }
-    speak(riddle!.say.solved, 0.45);
+    void speak(riddle!.say.solved, 0.45);
     player.step = game.difficulty.step;
     player.streak = game.difficulty.streak;
     save();
@@ -221,12 +230,12 @@ $('pause').onclick = pause;
 const resume = () => {
   unlockSound();
   show('play');
-  sayQuestion();
+  void ask();
 };
 $('resume').onclick = resume;
 $('speak').onclick = () => {
   unlockSound();
-  sayQuestion();
+  void ask();
 };
 $('sound').onclick = () => {
   toggleMute();
@@ -343,7 +352,7 @@ function openGarage(speakIt = false): void {
   $('garage-back').innerHTML = face(player.avatar);
   drawGarage();
   show('garage');
-  if (speakIt) speak(GARAGE_TEXT, 0.3);
+  if (speakIt) void speak(GARAGE_TEXT, 0.3);
 }
 
 function drawGarage(): void {
