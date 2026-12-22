@@ -1,11 +1,12 @@
 import '@fontsource/lilita-one';
 import './ui/styles.css';
-import { AGES, type Age } from './content/packs';
+import { AGES, type Age, PACKS } from './content/packs';
 import { createGame, type Game, type GameEvent, stars, steer, step } from './core/game';
 import type { Riddle } from './core/riddles';
 import { createRng } from './core/rng';
 import { isMuted, sounds, toggleMute, unlockSound } from './ui/sound';
 import { RoadView } from './ui/view';
+import { preloadSpeech, speak, stopSpeech } from './ui/voice';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const app = $('app');
@@ -20,6 +21,7 @@ game.obstacles = [];
 
 function show(next: Screen): void {
   screen = next;
+  if (next !== 'play') stopSpeech();
   $('start').hidden = next !== 'start';
   $('paused').hidden = next !== 'paused';
   $('end').hidden = next !== 'end';
@@ -29,6 +31,7 @@ function show(next: Screen): void {
 function start(age: Age): void {
   unlockSound();
   game = createGame(rng, age);
+  void preloadSpeech(game.riddles.flatMap((r) => [r.say.question, r.say.solved]));
   $('bar').classList.remove('show');
   $('flash').classList.remove('show');
   updateHud();
@@ -63,6 +66,10 @@ function showRiddle(r: Riddle): void {
   $('bar').classList.add('show');
 }
 
+function sayQuestion(): void {
+  if (game.phase === 'riddle') speak(game.riddles[game.index]!.say.question);
+}
+
 function showStars(): void {
   const n = stars(game.score, game.riddles.length);
   $('stars').setAttribute('aria-label', `${n} von 3 Sternen`);
@@ -75,7 +82,10 @@ function showStars(): void {
 function handle(event: GameEvent): void {
   sounds[event]();
   const riddle = game.riddles[game.index];
-  if (event === 'riddle') showRiddle(riddle!);
+  if (event === 'riddle') {
+    showRiddle(riddle!);
+    speak(riddle!.say.question, 0.4); // after the chime
+  }
   if (event === 'correct' || event === 'wrong') {
     // Both times the solved riddle is shown; only the right answer gets the "+1".
     $('riddle').textContent = riddle!.text.replace('?', String(riddle!.answer));
@@ -83,6 +93,7 @@ function handle(event: GameEvent): void {
       $('flash').textContent = '+1';
       $('flash').classList.add('show');
     }
+    speak(riddle!.say.solved, 0.45);
     updateHud();
   }
   if (event === 'done') {
@@ -98,7 +109,11 @@ function frame(now: number): void {
   last = now;
   if (screen === 'play') {
     const before = game.phase;
+    const time = game.t;
     step(game, rng, dt).forEach(handle);
+    // Once more for the youngest, who may have been busy steering.
+    const { repeat } = PACKS[game.age];
+    if (repeat && before === 'riddle' && game.phase === 'riddle' && time < repeat && game.t >= repeat) sayQuestion();
     if (before === 'feedback' && game.phase !== 'feedback') {
       $('bar').classList.remove('show');
       $('flash').classList.remove('show');
@@ -139,7 +154,7 @@ app.addEventListener('pointercancel', () => (touch = null));
 addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') goTo(game.lane - 1);
   else if (e.key === 'ArrowRight') goTo(game.lane + 1);
-  else if (e.key === 'Escape') screen === 'play' ? pause() : screen === 'paused' && show('play');
+  else if (e.key === 'Escape') screen === 'play' ? pause() : screen === 'paused' && resume();
 });
 
 function pause(): void {
@@ -149,7 +164,16 @@ function pause(): void {
 }
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 $('pause').onclick = pause;
-$('resume').onclick = () => show('play');
+const resume = () => {
+  unlockSound();
+  show('play');
+  sayQuestion();
+};
+$('resume').onclick = resume;
+$('speak').onclick = () => {
+  unlockSound();
+  sayQuestion();
+};
 $('sound').onclick = () => {
   toggleMute();
   $('sound').textContent = isMuted() ? 'Ton einschalten' : 'Ton ausschalten';

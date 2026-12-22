@@ -36,7 +36,8 @@ export const GATE_START = 1.2;
 export const GATE_HIT = 0.14;
 export const HIT_RANGE = 0.12;
 export const STUN_TIME = 1;
-export const FEEDBACK_TIME = { correct: 1.6, wrong: 3 };
+/** Long enough to hear the solution. */
+export const FEEDBACK_TIME = { correct: 2.4, wrong: 3.2 };
 
 export function createGame(rng: Rng, age: Age): Game {
   const game: Game = {

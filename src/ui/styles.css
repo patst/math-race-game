@@ -45,13 +45,17 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   transform: translateY(105%); transition: transform 0.3s ease-out;
 }
 #bar.show { transform: none; }
-#riddle { white-space: pre; line-height: 1; font-size: min(calc(var(--bar) * 0.56), 18vw); }
-#dots { display: flex; gap: 6px; }
+#speak { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(var(--bar) / 2 - 29px); padding: 10px; pointer-events: auto; }
+#speak svg { stroke-width: 2.6; stroke-linejoin: round; fill: none; }
+#speak path:first-child { fill: var(--ink); }
+#speak:active { translate: 0 3px; }
+#riddle { white-space: pre; line-height: 1; font-size: min(calc(var(--bar) * 0.56), 13.5vw); }
+#dots { display: flex; gap: min(6px, 1vw); }
 #dots:empty { display: none; }
-#dots:not(:empty) + #riddle { font-size: min(calc(var(--bar) * 0.46), 16vw); }
-#dots i { width: calc(var(--bar) * 0.16); aspect-ratio: 1; border-radius: 50%; background: #d6293a; border: 2px solid var(--ink); }
+#dots:not(:empty) + #riddle { font-size: min(calc(var(--bar) * 0.46), 13.5vw); }
+#dots i { width: min(calc(var(--bar) * 0.16), 4.6vw); aspect-ratio: 1; border-radius: 50%; background: #d6293a; border: 2px solid var(--ink); }
 #dots i.b { background: var(--blue); }
-#dots i.gap { margin-left: 14px; }
+#dots i.gap { margin-left: min(14px, 2.5vw); }
 #dots i.off { background: linear-gradient(45deg, #0000 43%, var(--ink) 43% 57%, #0000 57%); }
 
 #flash {
