@@ -11,8 +11,7 @@ phones and tablets.
 - Obstacles (stones, road works, logs) slow the car down for a moment. They never cost anything.
 - A riddle appears at the bottom, and signs with three answers hang over the lanes. Drive under
   the right one for **+1 point**. A wrong answer costs nothing; the right one is shown.
-- Every riddle is read aloud in German, and so is the solution. The speaker button repeats it, and
-  on the first two steps the question is repeated once on its own.
+- Every riddle is read aloud in German, and so is the solution. The speaker button repeats it.
 - Nothing else is on the road while a riddle is on.
 - A round always has 10 riddles, so points (0 to 10) can be compared. It ends with 1 to 3 stars.
 
