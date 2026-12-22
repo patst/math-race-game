@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AGES, PACKS } from '../content/packs';
 import { createGame, step, steer, stars, type Game } from './game';
 import { createRound, RIDDLES_PER_ROUND } from './riddles';
+import { existsSync } from 'node:fs';
+import { clipName, spokenTexts } from '../content/spoken';
 import { createRng } from './rng';
 
 const seeds = Array.from({ length: 300 }, (_, i) => i);
@@ -58,6 +60,25 @@ function play(age: (typeof AGES)[number], seed: number, drive: (g: Game) => void
   }
   return { game, bumps, seconds };
 }
+
+describe('voice', () => {
+  it('has a clip for everything that can be spoken (npm run voice -- <3d-quiz-game folder>)', () => {
+    const texts = spokenTexts();
+    expect(texts.length).toBeGreaterThan(100);
+    expect(texts.filter((t) => !existsSync(`public/audio/de/${clipName(t)}`))).toEqual([]);
+    expect(new Set(texts.map(clipName)).size).toBe(texts.length);
+  });
+
+  it('says the same riddle that is shown', () => {
+    for (const age of AGES) for (const seed of seeds) for (const r of createRound(createRng(seed), age)) {
+      const shown = r.text.match(/\d+/g)!.map(Number);
+      const asked = r.say.question.match(/\d+/g)!.map(Number);
+      expect(asked).toEqual(r.text.includes('=') ? shown : shown.slice(-1));
+      expect(r.say.question.includes('minus')).toBe(r.text.includes('−'));
+      expect(r.say.solved.match(/\d+/g)!.map(Number)).toEqual([...asked, r.answer]);
+    }
+  });
+});
 
 describe('a round', () => {
   it.each(AGES)('age %i: a perfect driver gets 10 points and never bumps', (age) => {

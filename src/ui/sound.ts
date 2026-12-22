@@ -1,6 +1,6 @@
 /** Small synthesised sounds, no audio files. */
 const KEY = 'math-race.muted';
-let ctx: AudioContext | null = null;
+export let ctx: AudioContext | null = null;
 let muted = false;
 try {
   muted = localStorage.getItem(KEY) === '1';
@@ -21,6 +21,9 @@ export function toggleMute(): void {
 /** Browsers only allow sound after a tap, so call this from one. */
 export function unlockSound(): void {
   try {
+    // iPhone and iPad: play even when the device is set to silent, like a video does.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
     ctx ??= new AudioContext();
     void ctx.resume();
   } catch {

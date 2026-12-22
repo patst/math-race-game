@@ -11,6 +11,8 @@ phones and tablets.
 - Obstacles (stones, road works, logs) slow the car down for a moment. They never cost points.
 - A riddle appears at the bottom, and signs with three answers hang over the lanes. Drive under
   the right one for **+1 point**. A wrong answer costs nothing; the right one is shown.
+- Every riddle is read aloud in German, and so is the solution. The speaker button repeats it, and
+  for ages 5 and 6 the question is repeated once on its own.
 - No obstacles appear while a riddle is on.
 - A round has 10 riddles and ends with 1 to 3 stars.
 
@@ -22,10 +24,10 @@ questions are roughly one school year easier.
 
 | Age | Questions | Time per riddle |
 |---|---|---|
-| 5 | plus up to 5 with dots, next number up to 10 | 9 s |
-| 6 | plus up to 10 with dots, minus up to 5 with dots | 8.2 s |
-| 7 | plus and minus up to 10, doubles | 7.5 s |
-| 8 | plus and minus up to 20 without carrying, and up to 10 | 7 s |
+| 5 | plus up to 5 with dots, next number up to 10 | 10 s |
+| 6 | plus up to 10 with dots, minus up to 5 with dots | 9 s |
+| 7 | plus and minus up to 10, doubles | 8 s |
+| 8 | plus and minus up to 20 without carrying, and up to 10 | 7.5 s |
 
 Questions, times and speeds are all in [`src/content/packs.ts`](src/content/packs.ts).
 
@@ -41,6 +43,18 @@ npm run build
 - `src/core/`: game rules without any drawing, tested with fixed random seeds
 - `src/content/`: question packs
 - `src/ui/`: drawing, sprites, sounds, styles
+
+## Voice
+
+The clips in `public/audio/de/` are copied from
+[3d-quiz-game](https://github.com/patst/3d-quiz-game) (German voice "Thorsten", Piper
+`de_DE-thorsten-high`, CC0). A test fails when a question has no clip. To copy new ones:
+
+```bash
+npm run voice -- ../3d-quiz-game
+```
+
+Sentences that 3d-quiz-game does not have must first be generated there (see its `docs/audio.md`).
 
 ## Publishing
 

@@ -14,6 +14,8 @@ export interface Question {
   /** With "?" where the answer goes. */
   text: string;
   answer: number;
+  /** Spoken German for the question and for the solved riddle. Needs a clip, see voice.ts. */
+  say: { question: string; solved: string };
   /** Smallest and largest number that may appear on a sign. */
   min: number;
   max: number;
@@ -23,10 +25,18 @@ export interface Question {
 export type QuestionLevel = (rng: Rng) => Question;
 
 function add(a: number, b: number, max: number, dots: boolean): Question {
-  return { text: `${a} + ${b} = ?`, answer: a + b, min: 0, max, ...(dots && { dots: { a, add: b } }) };
+  return {
+    text: `${a} + ${b} = ?`, answer: a + b, min: 0, max,
+    say: { question: `Was ist ${a} plus ${b}?`, solved: `${a} plus ${b} ist ${a + b}.` },
+    ...(dots && { dots: { a, add: b } }),
+  };
 }
 function sub(a: number, b: number, max: number, dots: boolean): Question {
-  return { text: `${a} − ${b} = ?`, answer: a - b, min: 0, max, ...(dots && { dots: { a, take: b } }) };
+  return {
+    text: `${a} − ${b} = ?`, answer: a - b, min: 0, max,
+    say: { question: `Was ist ${a} minus ${b}?`, solved: `${a} minus ${b} ist ${a - b}.` },
+    ...(dots && { dots: { a, take: b } }),
+  };
 }
 function pair(rng: Rng, maxSum: number): [number, number] {
   const sum = rng.int(2, maxSum);
@@ -41,7 +51,10 @@ function minuend(rng: Rng, min: number, max: number): [number, number] {
 /** Next number, up to 10: "4  5  ?" */
 export const neighbors1: QuestionLevel = (rng) => {
   const n = rng.int(2, 9);
-  return { text: `${n - 1}   ${n}   ?`, answer: n + 1, min: 1, max: 10 };
+  return {
+    text: `${n - 1}   ${n}   ?`, answer: n + 1, min: 1, max: 10,
+    say: { question: `Welche Zahl kommt nach ${n}?`, solved: `Nach ${n} kommt ${n + 1}.` },
+  };
 };
 /** Sum up to 5, with dots. Signs may go up to 10, or 5 would always hang on the right. */
 export const addition1: QuestionLevel = (rng) => add(...pair(rng, 5), 10, true);
@@ -77,13 +90,15 @@ export interface AgePack {
   travel: number;
   /** Driving speed between riddles, in screens (top edge to car) per second. */
   cruise: number;
+  /** Seconds after which the question is spoken a second time; not set = only once. */
+  repeat?: number;
   /** Chance that a row of obstacles blocks two lanes instead of one. */
   doubleRow: number;
 }
 
 export const PACKS: Record<Age, AgePack> = {
-  5: { levels: [addition1, neighbors1], lead: 2.5, travel: 6.5, cruise: 0.36, doubleRow: 0 },
-  6: { levels: [addition2, addition1, subtraction1], lead: 2.2, travel: 6, cruise: 0.4, doubleRow: 0 },
-  7: { levels: [addition3, subtraction3, double1], lead: 2, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
-  8: { levels: [addition4, subtraction4, addition3, subtraction3], lead: 2, travel: 5, cruise: 0.5, doubleRow: 0.4 },
+  5: { levels: [addition1, neighbors1], lead: 3.5, travel: 6.5, repeat: 5.5, cruise: 0.36, doubleRow: 0 },
+  6: { levels: [addition2, addition1, subtraction1], lead: 3, travel: 6, repeat: 5, cruise: 0.4, doubleRow: 0 },
+  7: { levels: [addition3, subtraction3, double1], lead: 2.5, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
+  8: { levels: [addition4, subtraction4, addition3, subtraction3], lead: 2.5, travel: 5, cruise: 0.5, doubleRow: 0.4 },
 };
