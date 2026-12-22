@@ -1,5 +1,5 @@
 import { createRng } from '../core/rng';
-import { LADDER } from './packs';
+import { AGES, ladderFor } from './packs';
 
 /** Said in the garage, where the cars stand from slow to fast. */
 export const GARAGE_TEXT = 'schnell, schneller, am schnellsten.';
@@ -12,7 +12,7 @@ export function clipName(text: string): string {
 /** Every sentence the game can say. The packs are small, so many tries find all questions. */
 export function spokenTexts(): string[] {
   const texts = new Set<string>([GARAGE_TEXT]);
-  for (const level of new Set(LADDER.flatMap((step) => step.questions))) {
+  for (const level of new Set(AGES.flatMap(ladderFor).flatMap((step) => step.questions))) {
     const rng = createRng(1);
     for (let i = 0; i < 20_000; i++) {
       const { say } = level(rng);

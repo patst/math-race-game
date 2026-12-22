@@ -1,4 +1,4 @@
-import { type Age, LADDER } from '../content/packs';
+import { type Age, ladderFor } from '../content/packs';
 import { adapt, type Difficulty } from './adapt';
 import { nextRiddle, type Riddle, RIDDLES_PER_ROUND } from './riddles';
 import type { Rng } from './rng';
@@ -56,7 +56,7 @@ export const FEEDBACK_TIME = { correct: 2.4, wrong: 3.2 };
 export function createGame(rng: Rng, age: Age, difficulty: Difficulty, carSpeed = 1): Game {
   const game: Game = {
     age, difficulty, carSpeed, phase: 'drive', t: 0, lane: 1, score: 0, earned: 0, riddles: [], index: 0, results: [],
-    obstacles: [], coins: [], gate: null, dist: 0, speed: LADDER[difficulty.step]!.cruise * carSpeed, stun: 0,
+    obstacles: [], coins: [], gate: null, dist: 0, speed: ladderFor(age)[difficulty.step]!.cruise * carSpeed, stun: 0,
   };
   startDrive(game, rng, 1);
   return game;
@@ -75,7 +75,7 @@ function startDrive(game: Game, rng: Rng, rows: number): void {
     // Often in the way of the car, so that steering is needed.
     const first = i === 0 && rng.next() < 0.6 ? game.lane : rng.int(0, 2);
     const lanes = [first];
-    if (rng.next() < LADDER[game.difficulty.step]!.doubleRow) lanes.push((first + rng.int(1, 2)) % 3);
+    if (rng.next() < ladderFor(game.age)[game.difficulty.step]!.doubleRow) lanes.push((first + rng.int(1, 2)) % 3);
     for (const lane of lanes) {
       game.obstacles.push({ kind: rng.pick(['rock', 'works', 'log'] as const), lane, d, hit: false });
     }
@@ -88,7 +88,7 @@ function startDrive(game: Game, rng: Rng, rows: number): void {
 export function step(game: Game, rng: Rng, dt: number): GameEvent[] {
   if (game.phase === 'done') return [];
   const events: GameEvent[] = [];
-  const pack = LADDER[game.difficulty.step]!;
+  const pack = ladderFor(game.age)[game.difficulty.step]!;
   const cruise = pack.cruise * game.carSpeed;
   game.t += dt;
   game.stun = Math.max(0, game.stun - dt);
@@ -138,7 +138,7 @@ export function step(game: Game, rng: Rng, dt: number): GameEvent[] {
         game.score++;
         game.earned += ANSWER_COINS;
       }
-      game.difficulty = adapt(game.difficulty, correct);
+      game.difficulty = adapt(game.difficulty, correct, ladderFor(game.age).length);
       game.phase = 'feedback';
       game.t = 0;
       events.push(correct ? 'correct' : 'wrong');

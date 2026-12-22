@@ -31,20 +31,20 @@ export async function preloadSpeech(texts: readonly string[]): Promise<void> {
   await Promise.all(texts.map(load));
 }
 
-export function speak(text: string, delay = 0): void {
+/** Resolves to false if the text cannot be heard, so that it has to be shown instead. */
+export async function speak(text: string, delay = 0): Promise<boolean> {
   stopSpeech();
-  if (isMuted()) return;
+  if (isMuted()) return false;
   const mine = request;
   const due = performance.now() + delay * 1000;
-  void load(text).then((buffer) => {
-    if (mine !== request) return;
-    const wait = Math.max(0, due - performance.now()) / 1000;
-    if (!buffer || !ctx) return deviceVoice(text);
-    playing = ctx.createBufferSource();
-    playing.buffer = buffer;
-    playing.connect(ctx.destination);
-    playing.start(ctx.currentTime + wait);
-  });
+  const buffer = await load(text);
+  if (mine !== request) return true; // something newer is being said
+  if (!buffer || !ctx) return deviceVoice(text);
+  playing = ctx.createBufferSource();
+  playing.buffer = buffer;
+  playing.connect(ctx.destination);
+  playing.start(ctx.currentTime + Math.max(0, due - performance.now()) / 1000);
+  return ctx.state === 'running';
 }
 
 export function stopSpeech(): void {
@@ -54,12 +54,13 @@ export function stopSpeech(): void {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-function deviceVoice(text: string): void {
-  if (!('speechSynthesis' in window)) return;
+function deviceVoice(text: string): boolean {
+  if (!('speechSynthesis' in window)) return false;
   const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.toLowerCase().startsWith('de'));
-  if (!voice) return;
+  if (!voice) return false;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
   speechSynthesis.speak(utterance);
+  return true;
 }

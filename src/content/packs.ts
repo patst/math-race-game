@@ -11,8 +11,10 @@ export type Age = 5 | 6 | 7 | 8;
 export const AGES: readonly Age[] = [5, 6, 7, 8];
 
 export interface Question {
-  /** With "?" where the answer goes. */
+  /** With "?" where the answer goes. For `listen` riddles, the number itself. */
   text: string;
+  /** Only heard, not shown, until it is answered. */
+  listen?: boolean;
   answer: number;
   /** Spoken German for the question and for the solved riddle. Needs a clip, see voice.ts. */
   say: { question: string; solved: string };
@@ -48,6 +50,14 @@ function minuend(rng: Rng, min: number, max: number): [number, number] {
   return [a, rng.int(1, a - 1)];
 }
 
+/** Hear a number up to 10 and find it. */
+export const findNumber1: QuestionLevel = (rng) => {
+  const n = rng.int(1, 10);
+  return {
+    text: String(n), listen: true, answer: n, min: 1, max: 10,
+    say: { question: `Tippe auf die Zahl ${n}.`, solved: `Schau, das ist die ${n}.` },
+  };
+};
 /** Next number, up to 10: "4  5  ?" */
 export const neighbors1: QuestionLevel = (rng) => {
   const n = rng.int(2, 9);
@@ -108,7 +118,7 @@ export interface Step {
  * From easy to hard. The game moves along these steps by how well a child does (core/adapt.ts);
  * the age only decides where a new player starts.
  */
-export const LADDER: readonly Step[] = [
+const LADDER: readonly Step[] = [
   { questions: [addition1, neighbors1], lead: 3.5, travel: 6.5, cruise: 0.36, doubleRow: 0 },
   { questions: [addition2, addition1, subtraction1], lead: 3, travel: 6, cruise: 0.4, doubleRow: 0 },
   { questions: [addition3, subtraction3, double1], lead: 2.5, travel: 5.5, cruise: 0.45, doubleRow: 0.3 },
@@ -118,13 +128,18 @@ export const LADDER: readonly Step[] = [
   { questions: [addition5, subtraction5], lead: 2.5, travel: 6, cruise: 0.5, doubleRow: 0.4 },
 ];
 
-/** Index into LADDER. */
+/**
+ * Five-year-olds have steps of their own: no minus, never above 10, always dots to count, and the
+ * same calm pace on every step.
+ */
+const CALM = { lead: 3.5, travel: 6.5, cruise: 0.36, doubleRow: 0 };
+const LADDER_5: readonly Step[] = [
+  { questions: [findNumber1, findNumber1, addition1], ...CALM },
+  { questions: [findNumber1, addition1, neighbors1], ...CALM },
+  { questions: [addition2, findNumber1, addition1, neighbors1], ...CALM },
+];
+
+export const ladderFor = (age: Age): readonly Step[] => (age === 5 ? LADDER_5 : LADDER);
+
+/** Index into the ladder of that age. */
 export const START_STEP: Record<Age, number> = { 5: 0, 6: 1, 7: 2, 8: 3 };
-
-const MINUS: readonly QuestionLevel[] = [subtraction1, subtraction3, subtraction4, subtraction5];
-
-/** The questions of a step for one age. Five-year-olds never get minus, however far they climb. */
-export function questionsFor(step: number, age: Age): readonly QuestionLevel[] {
-  const { questions } = LADDER[step]!;
-  return age === 5 ? questions.filter((q) => !MINUS.includes(q)) : questions;
-}
