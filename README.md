@@ -30,6 +30,8 @@ a row** one step easier. The step is saved per player. The age only decides wher
 | 5 | | as 4, and plus up to 20 with carrying (8 + 5) | 7.5 s |
 | 6 | | plus and minus up to 20 with carrying and borrowing (13 − 5) | 8.5 s |
 
+**Age 5 never gets minus**, on any step. Those players get the plus questions of the step instead.
+
 The question levels come from [3d-quiz-game](https://github.com/patst/3d-quiz-game), where they are
 mapped to the Lower Saxony curriculum. That game has no time pressure and this one does, so the
 starting steps are roughly one school year easier. Questions, times and speeds are all in

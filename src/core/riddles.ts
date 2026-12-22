@@ -1,4 +1,4 @@
-import { LADDER, type Question } from '../content/packs';
+import { type Age, type Question, questionsFor } from '../content/packs';
 import type { Rng } from './rng';
 
 export const RIDDLES_PER_ROUND = 10;
@@ -30,8 +30,8 @@ function near(rng: Rng, count: number, room: number): number[] {
 }
 
 /** The next riddle. Question types take turns, and no question in `seen` comes again. */
-export function nextRiddle(rng: Rng, step: number, index: number, seen: ReadonlySet<string>): Riddle {
-  const { questions } = LADDER[step]!;
+export function nextRiddle(rng: Rng, age: Age, step: number, index: number, seen: ReadonlySet<string>): Riddle {
+  const questions = questionsFor(step, age);
   for (let tries = 0; ; tries++) {
     // Move on to the next type after a while, in case one has run out of new questions.
     const q = questions[(index + Math.floor(tries / 50)) % questions.length]!(rng);
