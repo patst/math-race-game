@@ -185,7 +185,7 @@ function goTo(lane: number): void {
   if (game.lane !== before) sounds.steer();
 }
 
-// Swipe: one lane per swipe distance. Tap: straight to that lane.
+// Swipe: one lane, however long it is; lift the finger for the next one. Tap: straight to that lane.
 const SWIPE = 32;
 let touch: { id: number; x: number; swiped: boolean } | null = null;
 app.addEventListener('pointerdown', (e) => {
@@ -193,11 +193,10 @@ app.addEventListener('pointerdown', (e) => {
   touch = { id: e.pointerId, x: e.clientX, swiped: false };
 });
 app.addEventListener('pointermove', (e) => {
-  if (touch?.id !== e.pointerId) return;
+  if (touch?.id !== e.pointerId || touch.swiped) return;
   const dx = e.clientX - touch.x;
-  if (Math.abs(dx) < (touch.swiped ? SWIPE * 2.5 : SWIPE)) return;
+  if (Math.abs(dx) < SWIPE) return;
   goTo(game.lane + Math.sign(dx));
-  touch.x = e.clientX;
   touch.swiped = true;
 });
 app.addEventListener('pointerup', (e) => {
