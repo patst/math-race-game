@@ -7,7 +7,7 @@ phones and tablets.
 
 ## How it plays
 
-- The car stays in place and the road comes towards it. Swipe, tap a lane or use the arrow keys.
+- The car stays in place and the road comes towards it. Swipe (one lane per swipe), tap a lane or use the arrow keys.
 - Obstacles (stones, road works, logs) slow the car down for a moment. They never cost anything.
 - A riddle appears at the bottom, and signs with three answers hang over the lanes. Drive under
   the right one for **+1 point**. A wrong answer costs nothing; the right one is shown.
