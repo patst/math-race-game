@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { AGES, PACKS } from '../content/packs';
+import { boltsOf, CARS } from '../content/cars';
+import { AGES, LADDER, START_STEP } from '../content/packs';
+import { adapt } from './adapt';
+import { buyCar, createProfile, parseProfiles, serializeProfiles } from './save';
 import { createGame, step, steer, stars, type Game } from './game';
-import { createRound, RIDDLES_PER_ROUND } from './riddles';
+import { nextRiddle, type Riddle, RIDDLES_PER_ROUND } from './riddles';
 import { existsSync } from 'node:fs';
 import { clipName, spokenTexts } from '../content/spoken';
-import { createRng } from './rng';
+import { createRng, type Rng } from './rng';
 
 const seeds = Array.from({ length: 300 }, (_, i) => i);
-const LIMIT = { 5: 10, 6: 10, 7: 10, 8: 20 } as const;
+const STEPS = LADDER.map((_, i) => i);
+const LIMIT = [10, 10, 10, 20, 20, 20];
+
+/** Ten riddles of one step, as if the difficulty never changed. */
+function createRound(rng: Rng, step: number): Riddle[] {
+  const round: Riddle[] = [];
+  for (let i = 0; i < RIDDLES_PER_ROUND; i++) round.push(nextRiddle(rng, step, i, new Set(round.map((r) => r.text))));
+  return round;
+}
 
 /** Works out the answer from the text alone, independent of the generators. */
 function solve(text: string): number {
@@ -18,10 +29,10 @@ function solve(text: string): number {
   return b + 1;
 }
 
-describe.each(AGES)('riddles for age %i', (age) => {
+describe.each(STEPS)('riddles on step %i', (step) => {
   it('are right, unique, in range, with three ascending signs', () => {
     for (const seed of seeds) {
-      const round = createRound(createRng(seed), age);
+      const round = createRound(createRng(seed), step);
       expect(round).toHaveLength(RIDDLES_PER_ROUND);
       expect(new Set(round.map((r) => r.text)).size).toBe(RIDDLES_PER_ROUND);
       for (const r of round) {
@@ -30,7 +41,7 @@ describe.each(AGES)('riddles for age %i', (age) => {
         expect(r.choices[0]).toBeLessThan(r.choices[1]);
         expect(r.choices[1]).toBeLessThan(r.choices[2]);
         expect(r.choices[0]).toBeGreaterThanOrEqual(0);
-        expect(r.choices[2]).toBeLessThanOrEqual(LIMIT[age]);
+        expect(r.choices[2]).toBeLessThanOrEqual(LIMIT[step]!);
         if (r.dots) expect(r.dots.a + (r.dots.add ?? 0) - (r.dots.take ?? 0)).toBe(r.answer);
       }
     }
@@ -38,28 +49,112 @@ describe.each(AGES)('riddles for age %i', (age) => {
 
   it('cannot be won by staying in one lane', () => {
     const perLane = [0, 0, 0];
-    for (const seed of seeds) for (const r of createRound(createRng(seed), age)) perLane[r.correctLane]!++;
+    for (const seed of seeds) for (const r of createRound(createRng(seed), step)) perLane[r.correctLane]!++;
     for (const n of perLane) expect(n / (seeds.length * RIDDLES_PER_ROUND)).toBeLessThan(0.45);
   });
 });
 
-function play(age: (typeof AGES)[number], seed: number, drive: (g: Game) => void) {
+function play(step0: number, seed: number, drive: (g: Game) => void, carSpeed = 1) {
   const rng = createRng(seed);
-  const game = createGame(rng, age);
+  const game = createGame(rng, { step: step0, streak: 0 }, carSpeed);
   let bumps = 0;
   let seconds = 0;
   let last = 0;
+  let thinking = 0;
   while (game.phase !== 'done') {
     drive(game);
+    if (game.phase === 'riddle' && game.index === 0) thinking += 1 / 60;
     for (const e of step(game, rng, 1 / 60)) if (e === 'bump') bumps++;
     expect(game.score).toBeGreaterThanOrEqual(last); // points only ever go up
     last = game.score;
-    // No obstacle ahead while a riddle is on.
-    if (game.phase === 'riddle') expect(game.obstacles.every((o) => o.hit || o.d < 0)).toBe(true);
+    // Nothing on the road ahead while a riddle is on.
+    if (game.phase === 'riddle') expect([...game.obstacles.filter((o) => !o.hit), ...game.coins].every((o) => o.d < 0)).toBe(true);
     if ((seconds += 1 / 60) > 600) throw new Error('round never ends');
   }
-  return { game, bumps, seconds };
+  return { game, bumps, seconds, thinking };
 }
+
+/** Avoids everything, collects every coin and knows every answer. */
+function perfect(g: Game): void {
+  if (g.gate) return steer(g, g.gate.riddle.correctLane);
+  const coin = g.coins.filter((c) => c.d > -0.09).sort((a, b) => a.d - b.d)[0];
+  if (coin && !g.obstacles.some((o) => o.lane === coin.lane && Math.abs(o.d) < 0.2)) steer(g, coin.lane);
+}
+
+describe('a round', () => {
+  it.each(CARS)('$id car: a perfect driver gets 10 points and all coins, and never bumps', ({ speed }) => {
+    for (const s0 of STEPS) for (const seed of seeds.slice(0, 12)) {
+      const { game, bumps } = play(s0, seed, perfect, speed);
+      // 19 rows with 2 coins each, and 5 for every right answer: the same in every car.
+      expect([game.score, bumps, game.earned]).toEqual([10, 0, 88]);
+      expect(new Set(game.riddles.map((r) => r.text)).size).toBe(10);
+    }
+  });
+
+  it('is always 10 riddles, also when everything is wrong', () => {
+    const { game, seconds } = play(1, 7, (g) => g.gate && steer(g, (g.gate.riddle.correctLane + 1) % 3));
+    expect(game.score).toBe(0);
+    expect(game.results).toEqual(Array(10).fill(false));
+    expect(game.difficulty.step).toBe(0);
+    expect(seconds).toBeLessThan(300);
+  });
+
+  it('gives the same time to think in every car', () => {
+    const times = CARS.map((c) => play(0, 3, perfect, c.speed).thinking);
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThan(0.7);
+  });
+
+  it('gives one to three stars', () => {
+    expect([0, 5, 6, 8, 9, 10].map((n) => stars(n, 10))).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+});
+
+describe('difficulty', () => {
+  const run = (answers: string, step0: number) => [...answers].reduce((d, a) => adapt(d, a === '+'), { step: step0, streak: 0 }).step;
+  it('goes up after 4 right in a row and down after 2 wrong in a row', () => {
+    expect(run('+++', 1)).toBe(1);
+    expect(run('++++', 1)).toBe(2);
+    expect(run('+++-+++', 1)).toBe(1);
+    expect(run('--', 1)).toBe(0);
+    expect(run('-+-+-', 1)).toBe(1);
+    expect(run('++++++++++', 1)).toBe(3); // at most two steps in one round
+  });
+  it('stays on the ladder', () => {
+    expect(run('--------', 0)).toBe(0);
+    expect(run('+'.repeat(60), 0)).toBe(LADDER.length - 1);
+  });
+  it('starts by age, from easy to hard', () => {
+    expect(AGES.map((a) => START_STEP[a])).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('players', () => {
+  it('buy cars with coins, once, and only with enough of them', () => {
+    const p = createProfile('cat', 5);
+    p.coins = 60;
+    expect(buyCar(p, 'jet')).toBe(false);
+    expect(buyCar(p, 'blue')).toBe(true);
+    expect([p.coins, p.car, p.owned]).toEqual([10, 'blue', ['red', 'blue']]);
+    expect(buyCar(p, 'blue')).toBe(false);
+    expect(p.coins).toBe(10);
+  });
+  it('are the same after saving and loading', () => {
+    const p = { ...createProfile('frog', 7), coins: 33, step: 4, streak: -1 };
+    expect(parseProfiles(serializeProfiles([p]))).toEqual([p]);
+  });
+  it('survive damaged data', () => {
+    for (const bad of [null, '', '{', 'null', '[]', '{"profiles":5}', '{"profiles":[null,{"avatar":"dog","age":5}]}']) expect(parseProfiles(bad)).toEqual([]);
+    const odd = parseProfiles('{"profiles":[{"avatar":"fox","age":6,"coins":-4,"step":99,"car":"jet","owned":["x"]}]}');
+    expect(odd).toEqual([{ ...createProfile('fox', 6), step: LADDER.length - 1 }]);
+  });
+  it('see faster cars with more bolts and higher prices', () => {
+    for (let i = 1; i < CARS.length; i++) {
+      expect(CARS[i]!.speed).toBeGreaterThan(CARS[i - 1]!.speed);
+      expect(CARS[i]!.price).toBeGreaterThan(CARS[i - 1]!.price);
+      expect(boltsOf(CARS[i]!.id)).toBe(i + 1);
+    }
+  });
+});
 
 describe('voice', () => {
   it('has a clip for everything that can be spoken (npm run voice -- <3d-quiz-game folder>)', () => {
@@ -70,42 +165,12 @@ describe('voice', () => {
   });
 
   it('says the same riddle that is shown', () => {
-    for (const age of AGES) for (const seed of seeds) for (const r of createRound(createRng(seed), age)) {
+    for (const step of STEPS) for (const seed of seeds) for (const r of createRound(createRng(seed), step)) {
       const shown = r.text.match(/\d+/g)!.map(Number);
       const asked = r.say.question.match(/\d+/g)!.map(Number);
       expect(asked).toEqual(r.text.includes('=') ? shown : shown.slice(-1));
       expect(r.say.question.includes('minus')).toBe(r.text.includes('−'));
       expect(r.say.solved.match(/\d+/g)!.map(Number)).toEqual([...asked, r.answer]);
     }
-  });
-});
-
-describe('a round', () => {
-  it.each(AGES)('age %i: a perfect driver gets 10 points and never bumps', (age) => {
-    for (const seed of seeds.slice(0, 40)) {
-      const { game, bumps } = play(age, seed, (g) => {
-        if (g.gate) return steer(g, g.gate.riddle.correctLane);
-        const row = Math.min(...g.obstacles.filter((o) => o.d > -0.12).map((o) => o.d));
-        const blocked = g.obstacles.filter((o) => Math.abs(o.d - row) < 0.01).map((o) => o.lane);
-        if (blocked.includes(g.lane)) steer(g, [0, 1, 2].find((l) => !blocked.includes(l))!);
-      });
-      expect([game.score, bumps]).toEqual([10, 0]);
-    }
-  });
-
-  it.each(AGES)('age %i: always wrong still finishes with 0 points', (age) => {
-    const { game, seconds } = play(age, 7, (g) => g.gate && steer(g, (g.gate.riddle.correctLane + 1) % 3));
-    expect(game.score).toBe(0);
-    expect(game.results).toEqual(Array(10).fill(false));
-    expect(seconds).toBeLessThan(300);
-  });
-
-  it('gives younger children more time', () => {
-    const time = AGES.map((a) => PACKS[a].lead + PACKS[a].travel);
-    expect(time).toEqual([...time].sort((a, b) => b - a));
-  });
-
-  it('gives one to three stars', () => {
-    expect([0, 5, 6, 8, 9, 10].map((s) => stars(s, 10))).toEqual([1, 1, 2, 2, 3, 3]);
   });
 });

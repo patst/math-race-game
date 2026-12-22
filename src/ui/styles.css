@@ -26,6 +26,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .pill, .round { background: #fff; height: 52px; border-radius: 26px; flex: none; }
 .pill { display: flex; align-items: center; gap: 9px; padding: 0 18px; font-size: 18px; }
 .pill b { font-size: 30px; font-weight: 400; min-width: 1ch; }
+.pills { display: flex; gap: 8px; }
+.pill .coin { display: block; width: 32px; margin-left: -6px; }
+.pill i { display: block; }
+.bump { animation: bump 0.25s ease-out; }
+@keyframes bump { 50% { scale: 1.18; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .round { width: 52px; padding: 13px; }
 .round svg { display: block; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
 /* Progress: one segment per riddle along the top edge, clear of the signs. */
@@ -62,6 +68,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   position: absolute; left: 50%; top: 24%; translate: -50% -50%; font-size: 88px; line-height: 1; padding: 20px 34px; color: #fff;
   background: #17693a; border: 6px solid #fff; border-radius: 28px; visibility: hidden; pointer-events: none;
 }
+#flash span { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.42em; margin-top: 6px; }
+#flash .coin { width: 1em; }
 #flash.show { visibility: visible; animation: pop 0.35s ease-out; }
 @keyframes pop { from { scale: 0.3; } 70% { scale: 1.12; } }
 
@@ -71,26 +79,99 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 }
 .screen h1, .screen h2 { font-size: clamp(44px, 13vw, 92px); line-height: 1; }
 .screen p { font-size: clamp(24px, 6vw, 34px); }
-#ages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: min(100%, 340px); }
-#ages button { height: 120px; font-size: 76px; line-height: 1; color: #fff; background: var(--blue); border: 6px solid #fff; border-radius: 20px; box-shadow: 0 6px 0 #0d3a8a; }
+.faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: min(100%, 380px); }
+.faces button { position: relative; padding: 0; background: none; border-radius: 24px; }
+.faces button > svg, #delete-face svg { display: block; width: 100%; border-radius: 50%; box-shadow: 0 0 0 5px #fff; }
+.faces button[aria-pressed='true'] > svg { box-shadow: 0 0 0 5px #fff, 0 0 0 12px #17693a; }
+#avatars { gap: 24px; width: min(100%, 320px); }
+#player-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+#player-list button { width: 100px; }
+.faces .money { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 10px; font-size: 22px; }
+.faces .money .coin { width: 24px; }
+.faces .add { aspect-ratio: 1; align-self: start; border-radius: 50%; background: #17693a; color: #fff; font-size: 76px; line-height: 1; box-shadow: 0 0 0 5px #fff; }
+.faces .x { position: absolute; right: -6px; top: -6px; width: 44px; height: 44px; border-radius: 50%; background: #c4232f; color: #fff; font-size: 26px; line-height: 44px; }
+#delete-face { width: 120px; }
+#ages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(100%, 460px); }
+#ages button { height: 92px; font-size: 56px; line-height: 1; color: #fff; background: var(--blue); border: 5px solid #fff; border-radius: 18px; box-shadow: 0 6px 0 #0d3a8a; }
 #ages button:active, .big:active { translate: 0 4px; }
+
+/* Garage: the cars side by side on moving lanes, so that "faster" can be seen. */
+#garage { justify-content: center; gap: 14px; padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overflow: hidden; }
+#garage header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 900px; flex: none; }
+#garage-back { width: 60px; height: 60px; padding: 0; border-radius: 50%; background: none; }
+#garage-back svg { display: block; border-radius: 50%; box-shadow: 0 0 0 4px #fff; margin: 4px; width: 52px; }
+#lanes { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 900px; max-height: 880px; }
+.lane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; background: #4d5170; border: 5px solid #fff; border-radius: 16px; overflow: hidden; }
+.lane[aria-pressed='true'] { border-color: #17693a; box-shadow: 0 0 0 4px #17693a; }
+.lane .road { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+.lane .road::before {
+  content: ''; position: absolute; inset: -120px 0 0; animation: road var(--t) linear infinite;
+  background: linear-gradient(#fff 52px, #0000 0) 5px 0 / 4px 120px repeat-y, linear-gradient(#fff 52px, #0000 0) calc(100% - 5px) 0 / 4px 120px repeat-y;
+}
+@keyframes road { to { translate: 0 120px; } }
+.lane .car { position: absolute; left: 50%; top: 42%; width: min(150%, 150px); aspect-ratio: 1; translate: -50% -50%; }
+.lane .car img { position: relative; display: block; width: 100%; }
+.lane .flame { position: absolute; left: 50%; top: 88%; translate: -50% 0; width: 22%; height: calc(var(--f) * 13%); background: linear-gradient(#ffd23f 30%, #ff6b1a); clip-path: polygon(0 0, 100% 0, 82% 45%, 50% 100%, 18% 45%); }
+.lane .lock { position: absolute; left: 50%; top: 10px; translate: -50% 0; width: 34px; padding: 5px; background: #fff; border-radius: 10px; }
+.bolts { flex: none; display: flex; flex-direction: column-reverse; align-items: center; gap: 1px; width: 100%; padding: 6px 0; background: #1e2140; }
+.bolts svg { height: clamp(14px, 3.2vh, 28px); fill: #4d5170; }
+.bolts svg.on { fill: #ffd23f; }
+.tag { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 40px; background: #fff; font-size: clamp(15px, 4.4vw, 24px); }
+.tag svg { width: clamp(16px, 4.6vw, 24px); flex: none; }
+.tag.can { background: #8fe3a4; animation: bump 1s ease-in-out infinite; }
+#go { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: min(100%, 300px); }
+#go > svg { width: 48px; }
+#go .coin { width: 42px; }
+#go:disabled { background: #6a7086; cursor: default; translate: none; }
+.meter { display: flex; align-items: center; gap: 10px; font-size: 26px; }
+.meter .coin { width: 34px; flex: none; }
+.meter .track { width: clamp(110px, 38vw, 220px); height: 24px; border-radius: 12px; border: 4px solid #fff; background: var(--ink); overflow: hidden; }
+.meter .fill { height: 100%; background: #ffb703; }
+.meter img { width: 74px; flex: none; }
+.row .big { min-width: 0; padding: 0 28px; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#to-garage.big { width: 100px; padding: 0; }
+#to-garage { background: var(--blue); }
+#to-garage img { display: block; width: 100%; }
+#to-garage.can { background: #17693a; animation: bump 1s ease-in-out infinite; }
+#earned { display: flex; align-items: center; gap: 8px; }
+#earned .coin { width: 40px; }
 .big { min-height: 84px; min-width: 240px; padding: 0 36px; font-size: 40px; color: #fff; background: #17693a; border: 6px solid #fff; border-radius: 24px; }
 .plain { min-height: 56px; min-width: 200px; padding: 0 24px; font-size: 22px; background: #fff; border-radius: 28px; }
 #stars { display: flex; gap: 10px; }
 #stars svg { width: clamp(76px, 24vw, 120px); fill: #fff; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
 #stars svg.on { fill: #ff8a1f; }
-@media (min-width: 600px), (max-height: 520px) {
-  #ages { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 620px); }
-}
 @media (max-height: 520px) {
   .screen { gap: 10px; padding: 12px; }
   .screen h1, .screen h2 { font-size: 44px; }
   .big { min-height: 64px; font-size: 30px; }
   #stars svg { width: 64px; }
-  #ages button { height: 100px; }
+  #ages button { height: 64px; font-size: 40px; }
+  .faces { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #player-list { width: 100%; }
+  #player-list button { width: 84px; }
+  #avatars { width: min(100%, 520px); }
+  .faces .add { font-size: 48px; }
+  .plain { min-height: 44px; }
+  #garage { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  #garage header { position: absolute; inset: 8px 12px auto; width: auto; max-width: none; }
+  #lanes { width: calc(100% - 290px); }
+  .bolts { flex-direction: row; justify-content: center; }
+  .bolts svg { height: 15px; }
+  .tag { height: 30px; font-size: 17px; }
+  .lane .car { top: 46%; width: min(100%, 120px); }
+  .lane .lock { width: 24px; top: 4px; padding: 3px; }
+  #go { min-height: 56px; }
+  .meter img { width: 48px; }
+  #end { gap: 5px; padding: 8px; }
+  #end h2 { font-size: 34px; }
+  #end p { font-size: 22px; }
+  #stars svg { width: 54px; }
+  #end .big { min-height: 64px; }
+  #end #to-garage { width: 72px; }
   #flash { font-size: 48px; padding: 10px 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #bar { transition: none; }
-  #flash.show { animation: none; }
+  #flash.show, .bump, .tag.can, #to-garage.can, .lane .road::before { animation: none; }
 }

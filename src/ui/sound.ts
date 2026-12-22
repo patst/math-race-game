@@ -51,6 +51,9 @@ export const sounds = {
   correct: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.28)),
   // Soft and neutral: a wrong answer is not a punishment.
   wrong: () => [440, 392].forEach((f, i) => tone(f, i * 0.16, 0.3, 'sine', 0.12)),
+  coin: () => [988, 1319].forEach((f, i) => tone(f, i * 0.06, 0.14, 'sine', 0.09)),
+  next: () => undefined,
+  buy: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.32)),
   bump: () => tone(110, 0, 0.22, 'triangle', 0.3),
   done: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.35)),
 };

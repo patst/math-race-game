@@ -16,7 +16,10 @@
 
       <ol id="pips" aria-hidden="true" hidden></ol>
       <header id="hud" hidden>
-        <p class="pill"><span>Punkte</span> <b id="score">0</b></p>
+        <div class="pills">
+          <p class="pill"><span>Punkte</span> <b id="score">0</b></p>
+          <p class="pill"><i id="purse-icon"></i> <b id="purse">0</b><span class="sr">Münzen</span></p>
+        </div>
         <button id="pause" class="round" type="button" aria-label="Pause">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" /></svg>
         </button>
@@ -32,25 +35,56 @@
         <p id="riddle"></p>
       </section>
 
-      <section id="start" class="screen">
+      <section id="players" class="screen">
         <h1>Mathe-Rennen</h1>
+        <p>Wer spielt?</p>
+        <div id="player-list" class="faces"></div>
+        <button id="remove" class="plain" type="button">Spieler löschen</button>
+      </section>
+
+      <section id="create" class="screen" hidden>
+        <h2>Neuer Spieler</h2>
+        <div id="avatars" class="faces"></div>
         <p>Wie alt bist du?</p>
         <div id="ages"></div>
+        <button id="create-back" class="plain" type="button">Zurück</button>
+      </section>
+
+      <section id="delete" class="screen" hidden>
+        <div id="delete-face"></div>
+        <h2>Wirklich löschen?</h2>
+        <p>Münzen und Autos sind dann weg.</p>
+        <button id="delete-yes" class="plain" type="button">Ja, löschen</button>
+        <button id="delete-no" class="big" type="button">Nein</button>
+      </section>
+
+      <section id="garage" class="screen" hidden>
+        <header>
+          <button id="garage-back" type="button" aria-label="Anderer Spieler"></button>
+          <h2 class="sr">Garage</h2>
+          <p class="pill"><i id="garage-coin"></i> <b id="garage-purse">0</b><span class="sr">Münzen</span></p>
+        </header>
+        <div id="lanes"></div>
+        <button id="go" class="big" type="button"></button>
       </section>
 
       <section id="paused" class="screen" hidden>
         <h2>Pause</h2>
         <button id="resume" class="big" type="button">Weiter</button>
         <button id="sound" class="plain" type="button"></button>
-        <button id="quit" class="plain" type="button">Neu anfangen</button>
+        <button id="quit" class="plain" type="button">Zur Garage</button>
       </section>
 
       <section id="end" class="screen" hidden>
         <h2>Geschafft!</h2>
         <div id="stars" role="img"></div>
         <p id="result"></p>
-        <button id="again" class="big" type="button">Nochmal</button>
-        <button id="change" class="plain" type="button">Alter ändern</button>
+        <p id="earned"></p>
+        <div id="goal"></div>
+        <div class="row">
+          <button id="again" class="big" type="button">Nochmal</button>
+          <button id="to-garage" class="big" type="button" aria-label="Zur Garage"></button>
+        </div>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>

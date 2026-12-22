@@ -1,3 +1,4 @@
+import { boltsOf, type CarId } from '../content/cars';
 import { type Game, GATE_HIT, STUN_TIME } from '../core/game';
 import { loadSprites, type SpriteName, type Sprites } from './sprites';
 
@@ -51,7 +52,7 @@ export class RoadView {
     return Math.min(2, Math.max(0, Math.floor((x - this.roadX) / this.laneW)));
   }
 
-  draw(game: Game, dt: number): void {
+  draw(game: Game, car: CarId, dt: number): void {
     const { ctx, sprites, w, h, laneW, roadX, carY, s } = this;
     if (!sprites) return;
     const roadW = laneW * 3;
@@ -95,6 +96,8 @@ export class RoadView {
       ctx.globalAlpha = 1;
     }
 
+    for (const c of game.coins) this.coin(laneX(c.lane), y(c.d), c.d);
+
     this.carLane += (game.lane - this.carLane) * Math.min(1, dt * 12);
     const cx = laneX(this.carLane);
     const lean = (game.lane - this.carLane) * 0.22;
@@ -109,8 +112,37 @@ export class RoadView {
       ctx.lineTo(cx + side * s, carY + 64 * s + trail);
       ctx.stroke();
     }
-    sprites.draw(ctx, 'car', cx, carY, s, lean + wobble);
+    if (boltsOf(car) > 1) this.flame(cx, carY + 56 * s, boltsOf(car) * Math.min(1, game.speed * 3));
+    sprites.draw(ctx, car, cx, carY, s, lean + wobble);
     if (game.gate) this.gate(game, y(game.gate.d - GATE_HIT) - 64 * s);
+  }
+
+  /** Turns while the road moves, so it stands out from the obstacles. */
+  private coin(x: number, y: number, d: number): void {
+    const { ctx, s } = this;
+    const width = reducedMotion.matches ? 1 : Math.abs(Math.cos(d * 7)) * 0.75 + 0.25;
+    for (const [r, colour, dy] of [[21, '#33364f', 5], [21, '#c77700', 0], [18, '#ffb703', -1], [11, '#ffe58a', -1]] as const) {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.ellipse(x, y + dy * s, r * s * width, r * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** The faster the car, the longer the flame. */
+  private flame(x: number, top: number, power: number): void {
+    const { ctx, s } = this;
+    const flicker = reducedMotion.matches ? 1 : 0.88 + 0.12 * Math.sin(performance.now() / 45);
+    for (const [size, colour] of [[1, '#ff6b1a'], [0.62, '#ffd23f']] as const) {
+      const w = (8 + power * 2) * s * size;
+      const len = (10 + power * 13) * s * size * flicker;
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.moveTo(x - w, top);
+      ctx.quadraticCurveTo(x - w, top + len * 0.5, x, top + len);
+      ctx.quadraticCurveTo(x + w, top + len * 0.5, x + w, top);
+      ctx.fill();
+    }
   }
 
   /** Overhead motorway signs. `bottom` is their lower edge. */
